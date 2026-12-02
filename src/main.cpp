@@ -1,6 +1,7 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/GJBaseGameLayer.hpp>
 #include <Geode/modify/PauseLayer.hpp>
+#include <Geode/utils/cocos.hpp>
 #include <deque>
 #include <chrono>
 
@@ -38,9 +39,38 @@ namespace {
             log::info("Adaptive Input Buffer macro toggled {}", g_macroEnabled ? "on" : "off");
         }
     }
+
+    void addMacroIndicator(PauseLayer* layer) {
+        // The retry sprite is part of the pause menu's restart button.
+        auto* restartSprite = getChildBySpriteFrameName(layer, "GJ_replayBtn_001.png");
+        if (!restartSprite) {
+            log::warn("Could not find pause-menu restart button for macro indicator");
+            return;
+        }
+
+        // A tiny coloured dot sits on the restart button only while the pause
+        // menu is open. It is refreshed each time the pause menu is created.
+        auto* dot = CCLabelBMFont::create("o", "bigFont.fnt");
+        if (!dot) return;
+
+        dot->setScale(0.38f);
+        dot->setColor(g_macroEnabled ? ccBLUE : ccGRAY);
+        dot->setOpacity(220);
+        dot->setPosition({
+            restartSprite->getContentSize().width - 2.f,
+            restartSprite->getContentSize().height - 1.f
+        });
+        dot->setZOrder(100);
+        restartSprite->addChild(dot);
+    }
 }
 
 class $modify(AdaptiveInputBufferPauseLayer, PauseLayer) {
+    void customSetup() {
+        PauseLayer::customSetup();
+        addMacroIndicator(this);
+    }
+
     void onRestart(CCObject* sender) {
         registerRestartTap();
         PauseLayer::onRestart(sender);
