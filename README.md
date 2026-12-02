@@ -2,17 +2,18 @@
 
 Geode mod for Geometry Dash 2.2091 / Geode 6.0.0 / Android arm64.
 
-## Current prototype
+## v0.2.4 prototype
 
-- Activates at 80 attempts by default (configurable).
-- Keeps an early normal jump input for up to 30 nominal 60 Hz frames (configurable up to 60).
-- Replays the queued jump when the player next reaches the ground.
-- Settings are in the Geode mod settings.
-- No in-level indicator, notification, particles, or overlay.
+- The pause-menu play button still toggles the feature.
+- **Wave observer only** is enabled by default. It leaves gameplay inputs unchanged.
+- While the feature is toggled on, the observer samples the Wave's current/previous positions and vertical step every 30 game ticks.
+- It also logs up to four nearby collision-block object IDs, types, and positions.
+- Diagnostic output is written to the Geode log; nothing is drawn over the level.
+- The observer does not call collision routines or alter player physics.
 
-## Scope and limitations
+## Important limitations
 
-This first gameplay prototype buffers normal airborne jump presses only. It does **not** yet reliably buffer orb/ring taps, pads, portals, or other interactions. Those need separate interaction-aware handling; treating every airborne tap as a jump could cause orb inputs to be missed. This build is for testing the normal-jump path, not the complete requested feature.
+This is a data-gathering prototype, not adaptive buffering. It does not yet predict future collisions or change the timing of Wave inputs. Keep **Wave observer only** enabled while testing. Turning it off restores the older fixed-delay input prototype; that is not the adaptive behaviour being developed.
 
 ## Build
 
