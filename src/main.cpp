@@ -3,6 +3,8 @@
 #include <Geode/modify/PauseLayer.hpp>
 #include <Geode/utils/cocos.hpp>
 #include <deque>
+#include <algorithm>
+#include <vector>
 
 using namespace geode::prelude;
 
@@ -114,6 +116,7 @@ class $modify(AdaptiveInputBufferLayer, GJBaseGameLayer) {
         std::deque<DelayedInput> queuedInputs;
         bool replaying = false;
         int lastAttempts = -1;
+        int observerTicks = 0;
     };
 
     bool isMacroActive() const {
@@ -123,7 +126,8 @@ class $modify(AdaptiveInputBufferLayer, GJBaseGameLayer) {
     void handleButton(bool down, int button, bool isPlayer1) {
         auto* fields = m_fields.self();
 
-        if (fields->replaying || button != JUMP_BUTTON || !isMacroActive()) {
+        if (fields->replaying || button != JUMP_BUTTON || !isMacroActive() ||
+            Mod::get()->getSettingValue<bool>("observer-only")) {
             GJBaseGameLayer::handleButton(down, button, isPlayer1);
             return;
         }
@@ -154,6 +158,63 @@ class $modify(AdaptiveInputBufferLayer, GJBaseGameLayer) {
         GJBaseGameLayer::processCommands(dt, isHalfTick, isLastTick);
 
         if (isHalfTick) {
+            return;
+        }
+
+        // Read-only Wave observer: samples positions and nearby object IDs.
+        // It does not call collision routines or alter player state.
+        if (isMacroActive() && Mod::get()->getSettingValue<bool>("observer-only")) {
+            auto* player = m_player1;
+            if (player && player->m_isDart && !player->m_isDead) {
+                if (++fields->observerTicks >= 30) {
+                    fields->observerTicks = 0;
+                    auto p = player->m_position;
+                    auto prev = player->m_lastPosition;
+                    log::info(
+                        "Wave sample: pos=({:.2f},{:.2f}) prev=({:.2f},{:.2f}) stepY={:.3f} speed={:.3f}",
+                        p.x, p.y, prev.x, prev.y,
+                        player->m_diagonalYStep, player->m_playerSpeed
+                    );
+
+                    struct NearbyObject {
+                        float dx;
+                        GameObject* object;
+                    };
+                    std::vector<NearbyObject> nearby;
+                    if (m_collisionBlocks) {
+                        for (unsigned int i = 0; i < m_collisionBlocks->count(); ++i) {
+                            auto* object = typeinfo_cast<GameObject*>(m_collisionBlocks->objectAtIndex(i));
+                            if (!object || object->m_isDisabled) {
+                                continue;
+                            }
+                            auto objectPos = object->getPosition();
+                            float dx = objectPos.x - p.x;
+                            if (dx >= -24.f && dx <= 220.f &&
+                                std::abs(objectPos.y - p.y) <= 180.f) {
+                                nearby.push_back({dx, object});
+                            }
+                        }
+                    }
+                    std::sort(nearby.begin(), nearby.end(),
+                        [](NearbyObject const& a, NearbyObject const& b) {
+                            return a.dx < b.dx;
+                        });
+                    auto count = std::min<size_t>(nearby.size(), 4);
+                    for (size_t i = 0; i < count; ++i) {
+                        auto* object = nearby[i].object;
+                        auto objectPos = object->getPosition();
+                        log::info(
+                            "Wave nearby: id={} type={} pos=({:.1f},{:.1f}) dx={:.1f}",
+                            object->m_objectID, static_cast<int>(object->m_objectType),
+                            objectPos.x, objectPos.y, nearby[i].dx
+                        );
+                    }
+                    if (nearby.empty()) {
+                        log::info("Wave nearby: no collision-block entries in sample range");
+                    }
+                }
+            }
+            fields->queuedInputs.clear();
             return;
         }
 
