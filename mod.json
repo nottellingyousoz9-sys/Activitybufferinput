@@ -5,33 +5,22 @@
   },
   "id": "sonicl.adaptive-input-buffer",
   "name": "Adaptive Input Buffer",
-  "version": "v0.1.0",
+  "version": "v0.2.0",
   "developer": "Sonicl",
-  "description": "Configurable early jump buffering for Geometry Dash.",
+  "description": "Manual frame-delay input macro for Geometry Dash.",
   "settings": {
     "enabled": {
-      "name": "Enable input buffer",
-      "description": "Enable the buffer after the selected attempt count.",
+      "name": "Enable macro feature",
+      "description": "Master enable switch. Toggle the macro in-game with three restart-button presses.",
       "type": "bool",
       "default": true
     },
-    "activation-attempts": {
-      "name": "Activation attempts",
-      "description": "The attempt count at which buffering becomes active.",
+    "delay-frames": {
+      "name": "Input delay (frames)",
+      "description": "Delay each jump press and release by this many frames, from 0 to 60.",
       "type": "int",
-      "default": 80,
-      "min": 1,
-      "max": 500,
-      "control": {
-        "slider": true
-      }
-    },
-    "buffer-frames": {
-      "name": "Buffer window (frames)",
-      "description": "How long an early jump is kept, from 1 to 60 frames.",
-      "type": "int",
-      "default": 30,
-      "min": 1,
+      "default": 20,
+      "min": 0,
       "max": 60,
       "control": {
         "slider": true
