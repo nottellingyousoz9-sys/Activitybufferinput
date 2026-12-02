@@ -5,10 +5,16 @@
   },
   "id": "sonicl.adaptive-input-buffer",
   "name": "Adaptive Input Buffer",
-  "version": "v0.2.3",
+  "version": "v0.2.4",
   "developer": "Sonicl",
   "description": "Manual frame-delay input macro for Geometry Dash.",
   "settings": {
+    "observer-only": {
+      "name": "Wave observer only",
+      "description": "Read-only Wave movement sampling. Keeps gameplay inputs unchanged while collecting diagnostic logs.",
+      "type": "bool",
+      "default": true
+    },
     "enabled": {
       "name": "Enable macro feature",
       "description": "Master enable switch. Toggle the macro using the small play button in the pause menu.",
