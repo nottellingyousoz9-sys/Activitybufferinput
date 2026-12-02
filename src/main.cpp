@@ -114,10 +114,6 @@ class $modify(AdaptiveInputBufferLayer, GJBaseGameLayer) {
         GJBaseGameLayer::processCommands(dt, isHalfTick, isLastTick);
     }
 
-    void resetLevel() {
-        m_fields->queuedJumps.clear();
-        GJBaseGameLayer::resetLevel();
-    }
 };
 
 $on_mod(Loaded) {
