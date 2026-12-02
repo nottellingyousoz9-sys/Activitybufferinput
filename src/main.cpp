@@ -126,8 +126,23 @@ class $modify(AdaptiveInputBufferLayer, GJBaseGameLayer) {
     void handleButton(bool down, int button, bool isPlayer1) {
         auto* fields = m_fields.self();
 
-        if (fields->replaying || button != JUMP_BUTTON || !isMacroActive() ||
-            Mod::get()->getSettingValue<bool>("observer-only")) {
+        if (fields->replaying || button != JUMP_BUTTON || !isMacroActive()) {
+            GJBaseGameLayer::handleButton(down, button, isPlayer1);
+            return;
+        }
+
+        // Record the exact Wave input edge while observer-only is active.
+        // This is diagnostic only: the original input is passed through below.
+        if (Mod::get()->getSettingValue<bool>("observer-only")) {
+            auto* player = isPlayer1 ? m_player1 : m_player2;
+            if (player && player->m_isDart && !player->m_isDead) {
+                auto p = player->m_position;
+                log::info(
+                    "Wave input: {} player={} pos=({:.2f},{:.2f}) stepY={:.3f} speed={:.3f}",
+                    down ? "down" : "up", isPlayer1 ? 1 : 2,
+                    p.x, p.y, player->m_diagonalYStep, player->m_playerSpeed
+                );
+            }
             GJBaseGameLayer::handleButton(down, button, isPlayer1);
             return;
         }
@@ -166,7 +181,7 @@ class $modify(AdaptiveInputBufferLayer, GJBaseGameLayer) {
         if (isMacroActive() && Mod::get()->getSettingValue<bool>("observer-only")) {
             auto* player = m_player1;
             if (player && player->m_isDart && !player->m_isDead) {
-                if (++fields->observerTicks >= 30) {
+                if (++fields->observerTicks >= 4) {
                     fields->observerTicks = 0;
                     auto p = player->m_position;
                     auto prev = player->m_lastPosition;
@@ -199,7 +214,7 @@ class $modify(AdaptiveInputBufferLayer, GJBaseGameLayer) {
                         [](NearbyObject const& a, NearbyObject const& b) {
                             return a.dx < b.dx;
                         });
-                    auto count = std::min<size_t>(nearby.size(), 4);
+                    auto count = std::min<size_t>(nearby.size(), 6);
                     for (size_t i = 0; i < count; ++i) {
                         auto* object = nearby[i].object;
                         auto objectPos = object->getPosition();
