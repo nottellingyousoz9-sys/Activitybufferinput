@@ -3,13 +3,11 @@
 #include <Geode/modify/PauseLayer.hpp>
 #include <Geode/utils/cocos.hpp>
 #include <deque>
-#include <chrono>
 
 using namespace geode::prelude;
 
 namespace {
     constexpr int JUMP_BUTTON = 1;
-    constexpr auto RESTART_TAP_WINDOW = std::chrono::milliseconds(900);
 
     struct DelayedInput {
         bool player1;
@@ -19,27 +17,6 @@ namespace {
 
     // Global so the toggle survives the PlayLayer being recreated by restart.
     bool g_macroEnabled = false;
-    int g_restartTapCount = 0;
-    std::chrono::steady_clock::time_point g_lastRestartTap{};
-
-    void registerRestartTap() {
-        auto now = std::chrono::steady_clock::now();
-
-        if (g_restartTapCount == 0 || now - g_lastRestartTap > RESTART_TAP_WINDOW) {
-            g_restartTapCount = 1;
-        } else {
-            ++g_restartTapCount;
-        }
-
-        g_lastRestartTap = now;
-
-        if (g_restartTapCount >= 3) {
-            g_macroEnabled = !g_macroEnabled;
-            g_restartTapCount = 0;
-            log::info("Adaptive Input Buffer macro toggled {}", g_macroEnabled ? "on" : "off");
-        }
-    }
-
     CCNode* findRestartSpriteRecursive(CCNode* node) {
         if (!node) return nullptr;
 
@@ -61,83 +38,66 @@ namespace {
         return nullptr;
     }
 
-    void addMacroIndicator(PauseLayer* layer) {
-        auto* restartSprite = findRestartSpriteRecursive(layer);
-        if (!restartSprite) {
-            log::warn("Restart sprite not found in pause menu; macro indicator skipped");
-            return;
-        }
-
-        auto* dot = CCLabelBMFont::create("o", "bigFont.fnt");
-        if (!dot) {
-            log::warn("Could not create macro indicator label");
-            return;
-        }
-
-        dot->setScale(0.38f);
-        dot->setColor(g_macroEnabled ? ccBLUE : ccGRAY);
-        dot->setOpacity(255);
-        dot->setPosition({
-            restartSprite->getContentSize().width * 0.82f,
-            restartSprite->getContentSize().height * 0.82f
-        });
-        dot->setZOrder(1000);
-        restartSprite->addChild(dot, 1000);
-        log::info("Adaptive Input Buffer indicator attached to restart sprite");
-    }
 }
 
 class $modify(AdaptiveInputBufferPauseLayer, PauseLayer) {
-    struct Fields {
-        CCObject* pendingRestartSender = nullptr;
-    };
-
     void customSetup() {
         PauseLayer::customSetup();
-        addMacroIndicator(this);
-    }
 
-    static constexpr int RESTART_ACTION_TAG = 0xA1B2;
-
-    void finishPendingRestart() {
-        if (g_restartTapCount >= 3) {
-            g_macroEnabled = !g_macroEnabled;
-            log::info("Adaptive Input Buffer macro toggled {}", g_macroEnabled ? "on" : "off");
+        auto* restartSprite = findRestartSpriteRecursive(this);
+        if (!restartSprite) {
+            log::warn("Restart sprite not found; macro toggle button skipped");
+            return;
         }
 
-        g_restartTapCount = 0;
-        g_lastRestartTap = {};
-
-        // Reset the active PlayLayer directly. The delayed call to the
-        // original PauseLayer callback was not reliably restarting on Android.
-        if (auto* playLayer = PlayLayer::get()) {
-            playLayer->resetLevel();
-        }
-        this->removeFromParentAndCleanup(true);
-    }
-
-    void onRestart(CCObject* sender) {
-        auto now = std::chrono::steady_clock::now();
-
-        if (g_restartTapCount == 0 || now - g_lastRestartTap > RESTART_TAP_WINDOW) {
-            g_restartTapCount = 1;
-        } else {
-            ++g_restartTapCount;
+        auto* menu = typeinfo_cast<CCMenu*>(restartSprite->getParent());
+        if (!menu) {
+            log::warn("Restart button parent is not a CCMenu; macro toggle button skipped");
+            return;
         }
 
-        g_lastRestartTap = now;
-        m_fields.self()->pendingRestartSender = sender;
+        auto* playSprite = CCSprite::createWithSpriteFrameName("GJ_playBtn_001.png");
+        if (!playSprite) {
+            log::warn("Could not create pause-menu play toggle sprite");
+            return;
+        }
 
-        // Restart once after the user has had time to complete the triple-tap.
-        // Restarting immediately would destroy the pause menu after the first tap.
-        this->stopActionByTag(RESTART_ACTION_TAG);
-        auto* sequence = CCSequence::create(
-            CCDelayTime::create(0.9f),
-            CCCallFunc::create(this, callfunc_selector(AdaptiveInputBufferPauseLayer::finishPendingRestart)),
-            nullptr
+        auto* toggleButton = CCMenuItemSpriteExtra::create(
+            playSprite,
+            this,
+            menu_selector(AdaptiveInputBufferPauseLayer::onToggleMacro)
         );
-        sequence->setTag(RESTART_ACTION_TAG);
-        this->runAction(sequence);
+        if (!toggleButton) {
+            log::warn("Could not create pause-menu macro toggle button");
+            return;
+        }
+
+        toggleButton->setScale(0.55f);
+        playSprite->setOpacity(145);
+        playSprite->setColor(g_macroEnabled ? ccGREEN : ccGRAY);
+
+        auto restartPosition = restartSprite->getPosition();
+        toggleButton->setPosition(
+            restartPosition.x - restartSprite->getContentSize().width * 0.9f,
+            restartPosition.y
+        );
+        toggleButton->setID("adaptive-input-buffer-toggle"_spr);
+        menu->addChild(toggleButton, 1000);
+
+        log::info("Adaptive Input Buffer pause-menu toggle added");
+    }
+
+    void onToggleMacro(CCObject* sender) {
+        g_macroEnabled = !g_macroEnabled;
+
+        if (auto* button = typeinfo_cast<CCMenuItemSpriteExtra*>(sender)) {
+            if (auto* sprite = typeinfo_cast<CCSprite*>(button->getNormalImage())) {
+                sprite->setColor(g_macroEnabled ? ccGREEN : ccGRAY);
+                sprite->setOpacity(145);
+            }
+        }
+
+        log::info("Adaptive Input Buffer macro toggled {}", g_macroEnabled ? "on" : "off");
     }
 };
 
