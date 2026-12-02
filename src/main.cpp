@@ -50,9 +50,17 @@ class $modify(AdaptiveInputBufferPauseLayer, PauseLayer) {
             return;
         }
 
-        auto* menu = typeinfo_cast<CCMenu*>(restartSprite->getParent());
+        // The restart sprite is nested inside its menu item. Walk upward
+        // until we reach the CCMenu so the new item is actually clickable.
+        CCNode* restartMenuItem = restartSprite;
+        CCNode* menuNode = restartMenuItem->getParent();
+        while (menuNode && !typeinfo_cast<CCMenu*>(menuNode)) {
+            restartMenuItem = menuNode;
+            menuNode = menuNode->getParent();
+        }
+        auto* menu = typeinfo_cast<CCMenu*>(menuNode);
         if (!menu) {
-            log::warn("Restart button parent is not a CCMenu; macro toggle button skipped");
+            log::warn("Could not find the restart button's CCMenu; macro toggle button skipped");
             return;
         }
 
@@ -76,9 +84,9 @@ class $modify(AdaptiveInputBufferPauseLayer, PauseLayer) {
         playSprite->setOpacity(145);
         playSprite->setColor(g_macroEnabled ? ccGREEN : ccGRAY);
 
-        auto restartPosition = restartSprite->getPosition();
+        auto restartPosition = restartMenuItem->getPosition();
         toggleButton->setPosition(
-            restartPosition.x - restartSprite->getContentSize().width * 0.9f,
+            restartPosition.x - restartMenuItem->getContentSize().width * 0.9f,
             restartPosition.y
         );
         toggleButton->setID("adaptive-input-buffer-toggle"_spr);
