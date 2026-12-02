@@ -107,12 +107,13 @@ class $modify(AdaptiveInputBufferPauseLayer, PauseLayer) {
 
         g_restartTapCount = 0;
         g_lastRestartTap = {};
-        auto* fields = m_fields.self();
-        auto* sender = fields->pendingRestartSender;
-        fields->pendingRestartSender = nullptr;
 
-        // Execute the original restart only after the tap window has closed.
-        PauseLayer::onRestart(sender);
+        // Reset the active PlayLayer directly. The delayed call to the
+        // original PauseLayer callback was not reliably restarting on Android.
+        if (auto* playLayer = PlayLayer::get()) {
+            playLayer->resetLevel();
+        }
+        this->removeFromParentAndCleanup(true);
     }
 
     void onRestart(CCObject* sender) {
