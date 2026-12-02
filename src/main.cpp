@@ -93,9 +93,47 @@ class $modify(AdaptiveInputBufferPauseLayer, PauseLayer) {
         addMacroIndicator(this);
     }
 
-    void onRestart(CCObject* sender) {
-        registerRestartTap();
+    static constexpr int RESTART_ACTION_TAG = 0xA1B2;
+
+    CCObject* m_pendingRestartSender = nullptr;
+
+    void finishPendingRestart() {
+        if (g_restartTapCount >= 3) {
+            g_macroEnabled = !g_macroEnabled;
+            log::info("Adaptive Input Buffer macro toggled {}", g_macroEnabled ? "on" : "off");
+        }
+
+        g_restartTapCount = 0;
+        g_lastRestartTap = {};
+        auto* sender = m_pendingRestartSender;
+        m_pendingRestartSender = nullptr;
+
+        // Execute the original restart only after the tap window has closed.
         PauseLayer::onRestart(sender);
+    }
+
+    void onRestart(CCObject* sender) {
+        auto now = std::chrono::steady_clock::now();
+
+        if (g_restartTapCount == 0 || now - g_lastRestartTap > RESTART_TAP_WINDOW) {
+            g_restartTapCount = 1;
+        } else {
+            ++g_restartTapCount;
+        }
+
+        g_lastRestartTap = now;
+        m_pendingRestartSender = sender;
+
+        // Restart once after the user has had time to complete the triple-tap.
+        // Restarting immediately would destroy the pause menu after the first tap.
+        this->stopActionByTag(RESTART_ACTION_TAG);
+        auto* sequence = CCSequence::create(
+            CCDelayTime::create(0.9f),
+            CCCallFunc::create(this, callfunc_selector(AdaptiveInputBufferPauseLayer::finishPendingRestart)),
+            nullptr
+        );
+        sequence->setTag(RESTART_ACTION_TAG);
+        this->runAction(sequence);
     }
 };
 
