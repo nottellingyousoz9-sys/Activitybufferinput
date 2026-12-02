@@ -88,14 +88,16 @@ namespace {
 }
 
 class $modify(AdaptiveInputBufferPauseLayer, PauseLayer) {
+    struct Fields {
+        CCObject* pendingRestartSender = nullptr;
+    };
+
     void customSetup() {
         PauseLayer::customSetup();
         addMacroIndicator(this);
     }
 
     static constexpr int RESTART_ACTION_TAG = 0xA1B2;
-
-    CCObject* m_pendingRestartSender = nullptr;
 
     void finishPendingRestart() {
         if (g_restartTapCount >= 3) {
@@ -105,8 +107,9 @@ class $modify(AdaptiveInputBufferPauseLayer, PauseLayer) {
 
         g_restartTapCount = 0;
         g_lastRestartTap = {};
-        auto* sender = m_pendingRestartSender;
-        m_pendingRestartSender = nullptr;
+        auto* fields = m_fields.self();
+        auto* sender = fields->pendingRestartSender;
+        fields->pendingRestartSender = nullptr;
 
         // Execute the original restart only after the tap window has closed.
         PauseLayer::onRestart(sender);
@@ -122,7 +125,7 @@ class $modify(AdaptiveInputBufferPauseLayer, PauseLayer) {
         }
 
         g_lastRestartTap = now;
-        m_pendingRestartSender = sender;
+        m_fields.self()->pendingRestartSender = sender;
 
         // Restart once after the user has had time to complete the triple-tap.
         // Restarting immediately would destroy the pause menu after the first tap.
