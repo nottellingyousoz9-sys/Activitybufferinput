@@ -1,22 +1,19 @@
 # Adaptive Input Buffer
 
-A Geode mod project for Geometry Dash.
+Geode mod for Geometry Dash 2.2091 / Geode 6.0.0 / Android arm64.
 
-## Target
+## Current prototype
 
-- Geometry Dash Android 2.2091
-- Geode 6.0.0
-- Android arm64-v8a
+- Activates at 80 attempts by default (configurable).
+- Keeps an early normal jump input for up to 30 nominal 60 Hz frames (configurable up to 60).
+- Replays the queued jump when the player next reaches the ground.
+- Settings are in the Geode mod settings.
+- No in-level indicator, notification, particles, or overlay.
 
-## Planned behaviour
+## Scope and limitations
 
-- Begin buffering after 80 attempts by default.
-- Buffer window: 30 frames by default, configurable up to 60.
-- Intended to cover normal jumps and supported interactive objects.
-- No in-level indicators, labels, particles, or notifications.
-- Configuration will be available through Geode mod settings.
+This first gameplay prototype buffers normal airborne jump presses only. It does **not** yet reliably buffer orb/ring taps, pads, portals, or other interactions. Those need separate interaction-aware handling; treating every airborne tap as a jump could cause orb inputs to be missed. This build is for testing the normal-jump path, not the complete requested feature.
 
-## Build status
+## Build
 
-This repository currently contains the Geode project scaffold and Android CI workflow.
-The gameplay buffering implementation is not complete yet, so this is not an installable release.
+The Android arm64 package is produced by the repository's GitHub Actions workflow.
