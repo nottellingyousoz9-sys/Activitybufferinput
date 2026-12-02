@@ -40,28 +40,50 @@ namespace {
         }
     }
 
+    CCNode* findRestartSpriteRecursive(CCNode* node) {
+        if (!node) return nullptr;
+
+        // PauseLayer stores its buttons inside nested menus, so search each
+        // subtree rather than only the PauseLayer's immediate children.
+        if (auto* found = getChildBySpriteFrameName(node, "GJ_replayBtn_001.png")) {
+            return found;
+        }
+
+        auto* children = node->getChildren();
+        if (!children) return nullptr;
+
+        for (unsigned int i = 0; i < children->count(); ++i) {
+            auto* child = dynamic_cast<CCNode*>(children->objectAtIndex(i));
+            if (auto* found = findRestartSpriteRecursive(child)) {
+                return found;
+            }
+        }
+        return nullptr;
+    }
+
     void addMacroIndicator(PauseLayer* layer) {
-        // The retry sprite is part of the pause menu's restart button.
-        auto* restartSprite = getChildBySpriteFrameName(layer, "GJ_replayBtn_001.png");
+        auto* restartSprite = findRestartSpriteRecursive(layer);
         if (!restartSprite) {
-            log::warn("Could not find pause-menu restart button for macro indicator");
+            log::warn("Restart sprite not found in pause menu; macro indicator skipped");
             return;
         }
 
-        // A tiny coloured dot sits on the restart button only while the pause
-        // menu is open. It is refreshed each time the pause menu is created.
         auto* dot = CCLabelBMFont::create("o", "bigFont.fnt");
-        if (!dot) return;
+        if (!dot) {
+            log::warn("Could not create macro indicator label");
+            return;
+        }
 
         dot->setScale(0.38f);
         dot->setColor(g_macroEnabled ? ccBLUE : ccGRAY);
-        dot->setOpacity(220);
+        dot->setOpacity(255);
         dot->setPosition({
-            restartSprite->getContentSize().width - 2.f,
-            restartSprite->getContentSize().height - 1.f
+            restartSprite->getContentSize().width * 0.82f,
+            restartSprite->getContentSize().height * 0.82f
         });
-        dot->setZOrder(100);
-        restartSprite->addChild(dot);
+        dot->setZOrder(1000);
+        restartSprite->addChild(dot, 1000);
+        log::info("Adaptive Input Buffer indicator attached to restart sprite");
     }
 }
 
