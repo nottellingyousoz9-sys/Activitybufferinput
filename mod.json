@@ -1,0 +1,11 @@
+{
+  "geode": "v6.0.0",
+  "gd": {
+    "android": "2.2091"
+  },
+  "id": "sonicl.adaptive-input-buffer",
+  "name": "Adaptive Input Buffer",
+  "version": "v0.1.0",
+  "developer": "Sonicl",
+  "description": "Experimental adaptive input buffering for Geometry Dash."
+}
