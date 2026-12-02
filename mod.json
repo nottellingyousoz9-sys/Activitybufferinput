@@ -5,13 +5,13 @@
   },
   "id": "sonicl.adaptive-input-buffer",
   "name": "Adaptive Input Buffer",
-  "version": "v0.2.2",
+  "version": "v0.2.3",
   "developer": "Sonicl",
   "description": "Manual frame-delay input macro for Geometry Dash.",
   "settings": {
     "enabled": {
       "name": "Enable macro feature",
-      "description": "Master enable switch. Toggle the macro in-game with three restart-button presses.",
+      "description": "Master enable switch. Toggle the macro using the small play button in the pause menu.",
       "type": "bool",
       "default": true
     },
